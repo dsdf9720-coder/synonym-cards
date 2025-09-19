@@ -1,0 +1,285 @@
+Index.html 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Synonym Flashcards</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f7f7fb;
+      --card-bg:#ffffff;
+      --accent:#333;
+    }
+    body{
+      margin:0;
+      font-family: Inter, system-ui, Arial, sans-serif;
+      background:var(--bg);
+      color:var(--accent);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    header{
+      padding:20px;
+      text-align:center;
+    }
+    h1{ margin:0; font-size:24px; }
+    p.subtitle{ margin:6px 0 0 0; color:#555; }
+    .controls{
+      display:flex;
+      gap:8px;
+      justify-content:center;
+      margin:12px 0 20px 0;
+      flex-wrap:wrap;
+    }
+    .search{
+      padding:8px 12px;
+      border-radius:8px;
+      border:1px solid #ddd;
+      width:260px;
+      outline:none;
+    }
+    .grid{
+      max-width:1100px;
+      margin:0 auto 60px auto;
+      display:grid;
+      grid-template-columns: repeat(auto-fill,minmax(180px,1fr));
+      gap:14px;
+      padding:0 16px 40px 16px;
+    }
+    .card{
+      perspective:1000px;
+    }
+    .card-inner{
+      position:relative;
+      width:100%;
+      height:140px;
+      transform-style:preserve-3d;
+      transition:transform .6s;
+      cursor:pointer;
+    }
+    .card:hover .card-inner{ transform: rotateY(180deg); }
+    .face{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      backface-visibility:hidden;
+      border-radius:12px;
+      box-shadow:0 6px 18px rgba(20,20,40,0.06);
+      padding:12px;
+      text-align:center;
+      background: var(--card-bg);
+      border:1px solid #e6e6ea;
+    }
+    .front{
+      font-weight:700;
+      font-size:18px;
+    }
+    .back{
+      transform:rotateY(180deg);
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+      font-size:13px;
+      text-align:left;
+    }
+    .syn{ font-weight:700; color:#111; }
+    .trans{ color:#444; font-style:italic; }
+    .pron{ color:#5a5a5a; font-size:12px; }
+    footer{ text-align:center; padding:18px 8px; color:#666; font-size:13px; }
+    @media (max-width:420px){
+      .card-inner{ height:120px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Synonym Flashcards — English → Russian</h1>
+    <p class="subtitle">Нажми на карточку (или наведи), чтобы перевернуть</p>
+    <div class="controls">
+      <input id="search" class="search" placeholder="Поиск слова..." />
+      <button id="showAll" onclick="resetSearch()">Показать всё</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <footer>
+    Сделано для тебя — сохраняй файл как index.html и открывай в браузере. Напиши, если хочешь ещё 100 слов!
+  </footer>
+
+  <script>
+    const data = [
+      {w:"happy", syn:"glad, joyful, cheerful", ru:"счастливый", pr:"ˈhæpi"},
+      {w:"sad", syn:"unhappy, sorrowful, down", ru:"грустный", pr:"sæd"},
+      {w:"big", syn:"large, huge, massive", ru:"большой", pr:"bɪɡ"},
+      {w:"small", syn:"tiny, little, petite", ru:"маленький", pr:"smɔːl"},
+      {w:"good", syn:"excellent, great, fine", ru:"хороший", pr:"ɡʊd"},
+      {w:"bad", syn:"poor, terrible, awful", ru:"плохой", pr:"bæd"},
+      {w:"fast", syn:"quick, speedy, rapid", ru:"быстрый", pr:"fæst"},
+      {w:"slow", syn:"lethargic, sluggish, gradual", ru:"медленный", pr:"sləʊ"},
+      {w:"easy", syn:"simple, effortless, straightforward", ru:"легкий", pr:"ˈiːzi"},
+      {w:"difficult", syn:"hard, challenging, tough", ru:"сложный", pr:"ˈdɪfɪkəlt"},
+      {w:"beautiful", syn:"pretty, lovely, attractive", ru:"красивый", pr:"ˈbjuːtɪfəl"},
+      {w:"ugly", syn:"unattractive, hideous, plain", ru:"уродливый", pr:"ˈʌɡli"},
+      {w:"important", syn:"crucial, vital, significant", ru:"важный", pr:"ɪmˈpɔːt(ə)nt"},
+      {w:"useless", syn:"worthless, pointless, futile", ru:"бесполезный", pr:"ˈjuːsləs"},
+      {w:"young", syn:"youthful, juvenile, new", ru:"молодой", pr:"jʌŋ"},
+      {w:"old", syn:"ancient, aged, elderly", ru:"старый", pr:"əʊld"},
+      {w:"strong", syn:"powerful, sturdy, robust", ru:"сильный", pr:"strɒŋ"},
+      {w:"weak", syn:"frail, feeble, delicate", ru:"слабый", pr:"wiːk"},
+      {w:"rich", syn:"wealthy, affluent, well-off", ru:"богатый", pr:"rɪtʃ"},
+      {w:"poor", syn:"needy, impoverished, broke", ru:"бедный", pr:"pɔː(r)"},
+      {w:"smart", syn:"intelligent, clever, bright", ru:"умный", pr:"smɑːrt"},
+      {w:"stupid", syn:"dumb, foolish, unintelligent", ru:"глупый", pr:"ˈstjuːpɪd"},
+      {w:"brave", syn:"courageous, bold, fearless", ru:"смелый", pr:"breɪv"},
+      {w:"afraid", syn:"scared, frightened, fearful", ru:"испуганный", pr:"əˈfreɪd"},
+      {w:"calm", syn:"peaceful, tranquil, composed", ru:"спокойный", pr:"kɑːm"},
+      {w:"nervous", syn:"anxious, tense, worried", ru:"нервный", pr:"ˈnɜːrvəs"},
+      {w:"clean", syn:"tidy, spotless, neat", ru:"чистый", pr:"kliːn"},
+      {w:"dirty", syn:"filthy, soiled, unclean", ru:"грязный", pr:"ˈdɜː(r)ti"},
+      {w:"hot", syn:"warm, boiling, scorching", ru:"жаркий", pr:"hɒt"},
+      {w:"cold", syn:"chilly, freezing, cool", ru:"холодный", pr:"kəʊld"},
+      {w:"hungry", syn:"starving, famished, peckish", ru:"голодный", pr:"ˈhʌŋɡri"},
+      {w:"thirsty", syn:"parched, dry, dehydrated", ru:"жаждущий", pr:"ˈθɜː(r)sti"},
+      {w:"funny", syn:"humorous, amusing, comical", ru:"смешной", pr:"ˈfʌni"},
+      {w:"serious", syn:"grave, solemn, earnest", ru:"серьёзный", pr:"ˈsɪəriəs"},
+      {w:"loud", syn:"noisy, thunderous, booming", ru:"громкий", pr:"laʊd"},
+      {w:"quiet", syn:"silent, peaceful, hushed", ru:"тихий", pr:"ˈkwaɪət"},
+      {w:"cheap", syn:"inexpensive, low-cost, affordable", ru:"дешёвый", pr:"tʃiːp"},
+      {w:"expensive", syn:"costly, pricey, high-priced", ru:"дорогой", pr:"ɪkˈspɛnsɪv"},
+      {w:"full", syn:"packed, filled, loaded", ru:"полный", pr:"fʊl"},
+      {w:"empty", syn:"vacant, hollow, bare", ru:"пустой", pr:"ˈɛmpti"},
+      {w:"early", syn:"premature, ahead, prompt", ru:"ранний", pr:"ˈɜː(r)li"},
+      {w:"late", syn:"tardy, delayed, overdue", ru:"поздний", pr:"leɪt"},
+      {w:"near", syn:"close, nearby, adjacent", ru:"близко", pr:"nɪər"},
+      {w:"far", syn:"distant, remote, away", ru:"далеко", pr:"fɑː(r)"},
+      {w:"short", syn:"brief, tiny, small", ru:"короткий", pr:"ʃɔːrt"},
+      {w:"long", syn:"lengthy, extended, prolonged", ru:"длинный", pr:"lɒŋ"},
+      {w:"light", syn:"bright, luminous, weightless", ru:"светлый/лёгкий", pr:"laɪt"},
+      {w:"heavy", syn:"weighty, bulky, massive", ru:"тяжёлый", pr:"ˈhɛvi"},
+      {w:"bright", syn:"radiant, vivid, brilliant", ru:"яркий", pr:"braɪt"},
+      {w:"dark", syn:"dim, shadowy, gloomy", ru:"тёмный", pr:"dɑːrk"},
+      {w:"healthy", syn:"fit, well, robust", ru:"здоровый", pr:"ˈhɛlθi"},
+      {w:"sick", syn:"ill, unwell, ailing", ru:"больной", pr:"sɪk"},
+      {w:"correct", syn:"right, accurate, precise", ru:"правильный", pr:"kəˈrɛkt"},
+      {w:"wrong", syn:"incorrect, mistaken, false", ru:"неправильный", pr:"rɒŋ"},
+      {w:"open", syn:"unlocked, accessible, ajar", ru:"открытый", pr:"ˈəʊpən"},
+      {w:"closed", syn:"shut, sealed, blocked", ru:"закрытый", pr:"kləʊzd"},
+      {w:"soft", syn:"gentle, tender, plush", ru:"мягкий", pr:"sɒft"},
+      {w:"hard", syn:"firm, solid, tough", ru:"твёрдый", pr:"hɑːrd"},
+      {w:"fresh", syn:"new, crisp, recent", ru:"свежий", pr:"frɛʃ"},
+      {w:"stale", syn:"old, musty, past-date", ru:"черствый/несвежий", pr:"steɪl"},
+      {w:"polite", syn:"courteous, well-mannered, respectful", ru:"вежливый", pr:"pəˈlaɪt"},
+      {w:"rude", syn:"impolite, nasty, disrespectful", ru:"грубый", pr:"ruːd"},
+      {w:"friendly", syn:"amiable, sociable, pleasant", ru:"дружелюбный", pr:"ˈfrɛndli"},
+      {w:"hostile", syn:"aggressive, antagonistic, unfriendly", ru:"враждебный", pr:"ˈhɒstaɪl"},
+      {w:"famous", syn:"well-known, renowned, celebrated", ru:"знаменитый", pr:"ˈfeɪməs"},
+      {w:"unknown", syn:"obscure, unfamiliar, anonymous", ru:"неизвестный", pr:"ʌnˈnəʊn"},
+      {w:"common", syn:"ordinary, usual, typical", ru:"распространённый", pr:"ˈkɒmən"},
+      {w:"rare", syn:"infrequent, unusual, scarce", ru:"редкий", pr:"reə(r)"},
+      {w:"simple", syn:"easy, plain, straightforward", ru:"простой", pr:"ˈsɪmpəl"},
+      {w:"complex", syn:"complicated, intricate, elaborate", ru:"сложный", pr:"kəmˈplɛks"},
+      {w:"modern", syn:"contemporary, current, up-to-date", ru:"современный", pr:"ˈmɒd(ə)n"},
+      {w:"ancient", syn:"old, antique, archaic", ru:"древний", pr:"ˈeɪnʃənt"},
+      {w:"safe", syn:"secure, protected, harmless", ru:"безопасный", pr:"seɪf"},
+      {w:"dangerous", syn:"risky, hazardous, unsafe", ru:"опасный", pr:"ˈdeɪndʒərəs"},
+      {w:"peaceful", syn:"calm, tranquil, serene", ru:"мирный", pr:"ˈpiːsfl"},
+      {w:"violent", syn:"brutal, aggressive, fierce", ru:"жестокий/насильственный", pr:"ˈvaɪələnt"},
+      {w:"generous", syn:"kind, liberal, charitable", ru:"щедрый", pr:"ˈdʒɛn(ə)rəs"},
+      {w:"selfish", syn:"self-centred, greedy, inconsiderate", ru:"эгоистичный", pr:"ˈsɛlfɪʃ"},
+      {w:"honest", syn:"truthful, sincere, frank", ru:"честный", pr:"ˈɒnɪst"},
+      {w:"dishonest", syn:"untruthful, deceitful, fraudulent", ru:"нечестный", pr:"dɪsˈɒnɪst"},
+      {w:"lucky", syn:"fortunate, blessed, charmed", ru:"удачливый", pr:"ˈlʌki"},
+      {w:"unlucky", syn:"unfortunate, ill-fated, jinxed", ru:"неудачливый", pr:"ʌnˈlʌki"},
+      {w:"creative", syn:"inventive, imaginative, original", ru:"креативный", pr:"kriˈeɪtɪv"},
+      {w:"boring", syn:"dull, tedious, monotonous", ru:"скучный", pr:"ˈbɔːrɪŋ"},
+      {w:"busy", syn:"occupied, active, engaged", ru:"занятый", pr:"ˈbɪzi"},
+      {w:"free", syn:"available, unoccupied, complimentary", ru:"свободный", pr:"friː"},
+      {w:"crowded", syn:"packed, jammed, congested", ru:"переполненный", pr:"ˈkraʊdɪd"},
+      {w:"private", syn:"personal, confidential, exclusive", ru:"частный", pr:"ˈpraɪvət"},
+      {w:"public", syn:"community, open, shared", ru:"общественный", pr:"ˈpʌblɪk"},
+      {w:"patient", syn:"tolerant, calm, composed", ru:"терпеливый", pr:"ˈpeɪʃ(ə)nt"},
+      {w:"impatient", syn:"restless, eager, intolerant", ru:"нетерпеливый", pr:"ɪmˈpeɪʃ(ə)nt"},
+      {w:"active", syn:"energetic, lively, dynamic", ru:"активный", pr:"ˈæktɪv"},
+      {w:"passive", syn:"inactive, submissive, dormant", ru:"пассивный", pr:"ˈpæsɪv"},
+      {w:"successful", syn:"prosperous, thriving, victorious", ru:"успешный", pr:"səkˈsɛsfʊl"},
+      {w:"unsuccessful", syn:"failed, fruitless, futile", ru:"неуспешный", pr:"ˌʌnsəkˈsɛsfʊl"},
+      {w:"flexible", syn:"adaptable, pliable, adjustable", ru:"гибкий", pr:"ˈflɛksəb(ə)l"},
+      {w:"rigid", syn:"stiff, inflexible, strict", ru:"жёсткий/неподатливый", pr:"ˈrɪdʒɪd"},
+      {w:"efficient", syn:"effective, productive, competent", ru:"эффективный", pr:"ɪˈfɪʃ(ə)nt"},
+      {w:"inefficient", syn:"wasteful, ineffective, unproductive", ru:"неэффективный", pr:"ˌɪnɪˈfɪʃ(ə)nt"},
+      {w:"natural", syn:"organic, innate, native", ru:"естественный", pr:"ˈnætʃ(ə)rəl"},
+      {w:"artificial", syn:"synthetic, fake, man-made", ru:"искусственный", pr:"ˌɑː(r)tɪˈfɪʃ(ə)l"},
+      {w:"typical", syn:"usual, normal, conventional", ru:"типичный", pr:"ˈtɪpɪk(ə)l"},
+      {w:"unusual", syn:"rare, uncommon, extraordinary", ru:"необычный", pr:"ʌnˈjuːʒuəl"},
+      {w:"legal", syn:"lawful, legitimate, permitted", ru:"законный", pr:"ˈliːɡ(ə)l"},
+      {w:"illegal", syn:"unlawful, illicit, forbidden", ru:"незаконный", pr:"ɪˈliːɡ(ə)l"},
+      {w:"tidy", syn:"neat, orderly, well-kept", ru:"опрятный", pr:"ˈtaɪdi"},
+      {w:"messy", syn:"untidy, disordered, chaotic", ru:"неопрятный", pr:"ˈmɛsi"},
+      {w:"reliable", syn:"dependable, trustworthy, steady", ru:"надёжный", pr:"rɪˈlaɪəb(ə)l"},
+      {w:"unreliable", syn:"undependable, erratic, fickle", ru:"ненадёжный", pr:"ˌʌnrɪˈlaɪəb(ə)l"},
+      {w:"affordable", syn:"cheap, economical, reasonably priced", ru:"доступный по цене", pr:"əˈfɔːrdəbl"},
+      {w:"unaffordable", syn:"expensive, overpriced, beyond budget", ru:"недоступный по цене", pr:"ˌʌnəˈfɔːrdəbl"},
+      {w:"adventurous", syn:"daring, bold, venturesome", ru:"любящий приключения", pr:"ədˈvɛnʧ(ə)rəs"},
+      {w:"cautious", syn:"careful, wary, prudent", ru:"осторожный", pr:"ˈkɔːʃəs"},
+      {w:"confident", syn:"self-assured, certain, poised", ru:"уверенный", pr:"ˈkɒnfədənt"},
+      {w:"shy", syn:"bashful, timid, reserved", ru:"застенчивый", pr:"ʃaɪ"},
+      {w:"optimistic", syn:"hopeful, positive, sanguine", ru:"оптимистичный", pr:"ˌɒptɪˈmɪstɪk"},
+      {w:"pessimistic", syn:"negative, gloomy, doubtful", ru:"пессимистичный", pr:"ˌpɛsɪˈmɪstɪk"}
+    ];
+
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+
+    function makeCard(item){
+      const container = document.createElement('div');
+      container.className = 'card';
+      container.innerHTML = `
+        <div class="card-inner" tabindex="0">
+          <div class="face front">${escapeHtml(item.w)}</div>
+          <div class="face back">
+            <div class="syn">${escapeHtml(item.syn)}</div>
+            <div class="trans">${escapeHtml(item.ru)}</div>
+            <div class="pron">/${escapeHtml(item.pr)}/</div>
+          </div>
+        </div>
+      `;
+      return container;
+    }
+
+    function escapeHtml(unsafe) {
+      return unsafe
+       .replace(/&/g, "&amp;")
+       .replace(/</g, "&lt;")
+       .replace(/>/g, "&gt;")
+       .replace(/"/g, "&quot;")
+       .replace(/'/g, "&#039;");
+    }
+
+    function render(list){
+      grid.innerHTML = '';
+      list.forEach(i => grid.appendChild(makeCard(i)));
+    }
+
+    search.addEventListener('input', ()=>{
+      const q = search.value.trim().toLowerCase();
+      if(!q){ render(data); return; }
+      const filtered = data.filter(d =>
+        d.w.includes(q) || d.syn.toLowerCase().includes(q) || d.ru.includes(q)
+      );
+      render(filtered);
+    });
+
+    function resetSearch(){ search.value=''; render(data); }
+
+    // initial render
+    render(data);
+  </script>
+</body>
+</html>
+
